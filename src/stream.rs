@@ -73,7 +73,7 @@ async fn handle_message(
                 return Err(SkwServiceHttpError::UnprocessableEntity.into());
             }
 
-            let pool = db_pools.master().await?;
+            let pool = db_pools.master();
             let dialog = models::create_dialog(pool, owner_id, &model, title, system_prompt).await?;
 
             Ok(RpcPayload::CreateDialog(dialog))
@@ -84,7 +84,7 @@ async fn handle_message(
                 .unwrap_or(LIST_DIALOGS_DEFAULT_LIMIT)
                 .clamp(1, LIST_DIALOGS_MAX_LIMIT);
 
-            let pool = db_pools.slave().await?;
+            let pool = db_pools.slave();
             let dialogs = models::list_dialogs(pool, owner_id, limit, before).await?;
 
             Ok(RpcPayload::ListDialogs(dialogs))
@@ -94,7 +94,7 @@ async fn handle_message(
             id,
             after_message_id,
         } => {
-            let pool = db_pools.slave().await?;
+            let pool = db_pools.slave();
             let dialog = models::get_dialog(pool, owner_id, id)
                 .await?
                 .ok_or(AppError::Service(SkwServiceHttpError::NotFound))?;
@@ -108,7 +108,7 @@ async fn handle_message(
                 return Err(AppError::Service(SkwServiceHttpError::BadRequest));
             }
 
-            let pool = db_pools.master().await?;
+            let pool = db_pools.master();
             let (user_message_id, assistant_message_id) = match models::ask(pool, owner_id, dialog_id, content).await? {
                 AskOutcome::NotFound => return Err(SkwServiceHttpError::NotFound.into()),
                 AskOutcome::Busy => return Err(SkwServiceHttpError::UnprocessableEntity.into()),
@@ -139,7 +139,7 @@ async fn handle_message(
         }
 
         RpcMethod::RenameDialog { id, title } => {
-            let pool = db_pools.master().await?;
+            let pool = db_pools.master();
             let dialog = models::rename_dialog(pool, owner_id, id, title)
                 .await?
                 .ok_or(AppError::Service(SkwServiceHttpError::NotFound))?;
@@ -148,7 +148,7 @@ async fn handle_message(
         }
 
         RpcMethod::DeleteDialog { id } => {
-            let pool = db_pools.master().await?;
+            let pool = db_pools.master();
             if !models::delete_dialog(pool, owner_id, id).await? {
                 return Err(AppError::Service(SkwServiceHttpError::NotFound));
             }

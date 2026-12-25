@@ -79,16 +79,7 @@ async fn send_final_reply(task: &DialogAskTask, db_pools: &PostgresPools<Postgre
     let Some(signature) = task.signature.as_deref() else {
         return;
     };
-    let message = match db_pools.master().await {
-        Ok(pool) => models::get_message(pool, task.dialog_id, task.message_id).await,
-        Err(e) => {
-            warn!(
-                "message {}: no db for the final reply: {e}",
-                task.message_id
-            );
-            return;
-        }
-    };
+    let message = models::get_message(db_pools.master(), task.dialog_id, task.message_id).await;
     let payload = match message {
         Ok(Some(message)) => RpcPayload::AskAnswer {
             dialog_id: task.dialog_id,
@@ -109,7 +100,7 @@ async fn send_final_reply(task: &DialogAskTask, db_pools: &PostgresPools<Postgre
 }
 
 async fn answer(task: &DialogAskTask, db_pools: &PostgresPools<PostgresConnected>, llm: &LlmClient, max_attempts: u32) -> Result<Answered, AppError> {
-    let pool = db_pools.master().await?;
+    let pool = db_pools.master();
 
     let Some((model, attempt)) = models::start_attempt(pool, task.message_id).await? else {
         info!(
